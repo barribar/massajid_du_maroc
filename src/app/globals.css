@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --zellige-emerald: #0b4f3e;
+  --zellige-emerald-deep: #07382b;
+  --zellige-cedar: #146c55;
+  --brass-gold: #b8862d;
+  --brass-light: #d7ad5c;
+  --limestone-bg: #faf7f2;
+  --ivory-surface: #ffffff;
+  --slate-ink: #1c2421;
+  --slate-muted: #5a6662;
+  --border-stone: #e5dfd3;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--limestone-bg);
+  color: var(--slate-ink);
+  font-family: var(--font-sans-fr), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-sans-ar), "Cairo", system-ui, sans-serif;
+}
+
+.font-display-fr {
+  font-family: var(--font-sans-fr), "Plus Jakarta Sans", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-arabic-serif {
+  font-family: var(--font-serif-ar), "Amiri", "Cairo", serif;
+}
+
+.font-arabic-ui {
+  font-family: var(--font-sans-ar), "Cairo", system-ui, sans-serif;
+}
+
+/* Subtle Moroccan geometric zellige SVG pattern background */
+.zellige-pattern-bg {
+  background-color: var(--zellige-emerald-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d7ad5c' stroke-width='0.6' stroke-opacity='0.14'%3E%3Cpath d='M32 0 L41 23 L64 32 L41 41 L32 64 L23 41 L0 32 L23 23 Z'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.limestone-pattern-bg {
+  background-color: var(--limestone-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23b8862d' stroke-width='0.5' stroke-opacity='0.08'%3E%3Cpath d='M40 0 L50 30 L80 40 L50 50 L40 80 L30 50 L0 40 L30 30 Z'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Subtle Moorish arch top framing for architectural cards */
+.arch-frame {
+  border-top-left-radius: 1.5rem;
+  border-top-right-radius: 1.5rem;
+  border-bottom-left-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
+
+/* Accessible keyboard focus */
+:focus-visible {
+  outline: 2px solid var(--brass-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

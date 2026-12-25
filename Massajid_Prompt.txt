@@ -1,0 +1,103 @@
+Tu es un architecte et développeur full-stack senior (Next.js App Router, TypeScript, Tailwind CSS, Node.js, SQLite).
+Construis un site web complet, propre, rapide et esthétique à partir de ma base SQLite `massajaid.db` (hébergée avec le projet sur GitHub).
+
+### 1. Contexte & Base de données réelle (`massajaid.db`)
+- **Hiérarchie géographique stricte** :
+  `massajid_app_regions` -> `massajid_app_provinces` (`region_id`, `jihat`) -> `massajid_app_prefectures` (`province_id`) -> `massajid_app_masjid` (`prefecture_id`) -> `massajid_app_images` (`masjid_id`, `njpg`).
+- **Tables actives et exemples réels de données** :
+  1. `massajid_app_regions` (`id`, `com`, `image`, `nomFr`, `nomAr`, `wikipedia_url`)
+     - Ex: `6 | "" | "images/casablanca.jpg" | "Casablanca Settat" | "جهة الدار البيضاء سطات" | "https://fr.wikipedia.org/wiki/Casablanca-Settat"`
+  2. `massajid_app_provinces` (`id`, `jihat`, `region_id`, `nomFr`, `nomAr`, `image`, `wikipedia_url`)
+     - Ex: `35 | "عمالة" | 6 | "Casablanca" | "الدار البيضاء" | "images/Casablanca_province.png" | "https://fr.wikipedia.org/wiki/Pr%C3%A9fecture_de_Casablanca"`
+     - Note : `jihat` est en arabe (ex. `عمالة`). Affiche-le proprement sous forme de badge.
+  3. `massajid_app_prefectures` (`id`, `nomFr`, `nomAr`, `province_id`, `image`, `wikipedia_url`)
+     - Ex: `2 | "Aïn Sebaâ" | "عين السبع" | 35 | "images/Ain_Sebaa.png" | ""`
+  4. `massajid_app_masjid` (`id`, `nomFr`, `nomAr`, `prefecture_id`, `quartier`, `adresse`, `commentaire`, `facebook_url`, `position`, `iframe`, `image_dir`)
+     - Ex: `32 | "Badr" | "مسجد البدر" | 2 | "Ain Sebaa" | "" | "تم تدشين مسجد البدر..." (texte arabe multiligne) | "https://web.facebook.com/notes/670584603599832/" | "https://maps.app.goo.gl/g3zw8bPeyxYBJF1H9" | "<iframe src=\"https://www.google.com/maps/embed?pb=...!2d-7.5340652648238535!3d33.596948841635445...\"></iframe>" | "Massajid\\Casablanca_Settat_\\Casablanca_\\Ain_Sebaa_\\Badr_\\"`
+  5. `massajid_app_images` (`id`, `masjid_id`, `njpg`, contrainte `UNIQUE (masjid_id, njpg)`)
+     - Ex: `264 | 32 | "22072011074"`
+- **Contraintes strictes sur le schéma** :
+  - **IGNORE totalement** la table `massajid_app_villes`.
+  - **N'utilise PAS** les vues cassées `All_Images` et `All_Img_From_Directory_Plus_Count`.
+  - Active `PRAGMA foreign_keys = ON;` sur les connexions d'écriture.
+
+### 2. Règles exactes de résolution des images (GitHub)
+Toutes les images sont hébergées sur le dépôt public GitHub :
+`https://raw.githubusercontent.com/barribar/massajid_images/main`
+(Configurable via `GITHUB_IMAGES_BASE_URL` dans `.env`).
+
+Construis un helper `src/lib/images.ts` qui gère strictement les 3 cas suivants :
+1. **Régions / Provinces / Préfectures** : le champ `image` contient déjà le chemin relatif avec extension (ex: `images/casablanca.jpg`, `images/Casablanca_province.png`, `images/Ain_Sebaa.png`).
+   -> URL : `${GITHUB_IMAGES_BASE_URL}/${image.replace(/^\/+/, '')}` (respecte la casse exacte).
+2. **Photo principale d'une mosquée** : chaque mosquée a une image centrale `01.jpg` dans son dossier `image_dir`.
+   - `image_dir` utilise des **antislashes Windows** (`Massajid\Casablanca_Settat_\Casablanca_\Ain_Sebaa_\Badr_\`).
+   - Normalise-le (`\` -> `/`, suppression des `/` en début et fin).
+   -> URL : `${GITHUB_IMAGES_BASE_URL}/images/${normalizedImageDir}/01.jpg`.
+3. **Galerie d'une mosquée (`massajid_app_images`)** : `njpg` contient le nom du fichier **sans extension `.jpg`** (ex: `22072011074`).
+   - Ajoute automatiquement `.jpg` si aucune extension image n'est présente.
+   -> URL : `${GITHUB_IMAGES_BASE_URL}/images/${normalizedImageDir}/${njpgWithExt}`.
+4. Prévois une image fallback locale/SVG élégante en cas de 404.
+
+### 3. Stack & Architecture
+- **Frontend & Backend** : Next.js (App Router) + TypeScript + Tailwind CSS.
+- **Accès SQLite** : `better-sqlite3` côté serveur (API Route Handlers + Server Components) avec un singleton dans `src/lib/db.ts`.
+- **Mises à jour temps réel** : SSR dynamique (`dynamic = 'force-dynamic'` ou revalidation immédiate après mutation) pour que toute modification faite dans `/admin` soit visible instantanément sur le site.
+- **Variables `.env.example`** :
+  - `DATABASE_PATH=./data/massajaid.db`
+  - `GITHUB_IMAGES_BASE_URL=https://raw.githubusercontent.com/barribar/massajid_images/main`
+  - `ADMIN_USER`, `ADMIN_PASSWORD`, `SESSION_SECRET`
+  - `GITHUB_TOKEN`, `GITHUB_REPO` (ex: `barribar/mon-projet`), `GITHUB_BRANCH=main`, `GITHUB_DB_PATH=data/massajaid.db` (pour le bouton de déploiement GitHub)
+- **SEO & Perf** : métadonnées dynamiques FR/AR, URLs propres, mobile-first.
+
+### 4. Langues, RTL/LTR & Identité visuelle
+- **Bilingue FR / AR** avec sélecteur de langue persistant et bascule dynamique `dir="ltr"` / `dir="rtl"` et `lang="fr"` / `lang="ar"`.
+- Affiche `nomFr` en mode FR et `nomAr` en mode AR (avec fallback intelligent sur l'autre langue si vide).
+- **Design marocain-andalou raffiné et moderne** :
+  - Palette sobre : vert émeraude/zellige profond, blanc cassé/crème chaud, touches or/laiton discret, gris ardoise.
+  - Motifs géométriques subtils en arrière-plan (SVG léger) et arcs discrets pour les cartes/en-têtes.
+  - Polices via `next/font/google` : une police élégante pour le français + une vraie police arabe harmonieuse (*Amiri* ou *Cairo* / *Tajawal*).
+
+### 5. Navigation, Pages publiques & Parcours utilisateur (lecture seule stricte)
+Toutes les pages publiques sont en **lecture seule** (aucun bouton d'ajout, de modification ou de suppression visible côté visiteur).
+
+- **Menu en haut** : `Accueil` – `Régions` – `Provinces` – `Préfectures` – `massajaids` – `Images` (sans page dédiée pour `Images` : ouvre une section/modale intégrée), plus le sélecteur **FR/AR** et l'accès **Admin**.
+- **Page d'Accueil** :
+  - Zone de recherche en haut (recherche sur `nomFr`, `nomAr`, `quartier`, `adresse` avec filtrage en direct et accès rapide aux mosquées correspondantes).
+  - Grille de **cartes des régions au centre**, chacune affichant son image GitHub, son nom FR/AR et le **nombre de provinces** (`COUNT` SQLite).
+- **Navigation hiérarchique par cartes (drill-down)** avec **fil d'Ariane** (`Accueil > Région > Province > Préfecture > massajaid`) :
+  1. Clic sur une **carte Région** → affiche les **Provinces** de cette région (image + nom FR/AR + badge `jihat` + nombre de préfectures).
+  2. Clic sur une **carte Province** → affiche les **Préfectures** de cette province (image + nom FR/AR + nombre de massajaids).
+  3. Clic sur une **carte Préfecture** → affiche les **massajaids** de cette préfecture (photo `01.jpg` + nom FR/AR + quartier).
+  4. Clic sur une **carte massajaid** → ouvre la **page détaillée du massajaid**.
+- **Page détaillée d'un massajaid** :
+  - Informations : nom FR/AR, quartier, adresse (si présente), `commentaire` multiligne (respect du sens de lecture arabe/français), lien `facebook_url` (si présent).
+  - **Carte interactive Leaflet** : extraction robuste de `lat` / `lng` depuis `iframe` (`!2d<lng>`, `!3d<lat>`) via `src/lib/geo.ts` + bouton **« Ouvrir dans Google Maps »** vers `position` (et fallback sur l'`iframe` sécurisé si l'extraction échoue).
+  - **Petites images (miniatures)** : photo principale (`01.jpg`) + photos issues de `massajid_app_images` (`<njpg>.jpg`).
+  - **Lightbox au clic sur une miniature** : modale de **taille moyenne centrée** affichant l'image en grand format avec les boutons **Précédent (`Previous`)**, **Suivant (`Next`)** et **Fermer** (navigation clavier `←`, `→`, `Échap`).
+
+### 6. Espace Admin (`/admin`) — CRUD complet, Aperçus & Déploiement GitHub
+- **Toutes les opérations d'ajout, modification et suppression passent exclusivement par `/admin`**, protégé par authentification (`ADMIN_USER` / `ADMIN_PASSWORD` dans `.env`, cookie signé `HttpOnly` + `SameSite=Lax`).
+- **CRUD complet** avec validation Zod et requêtes SQL préparées pour :
+  - **Régions**
+  - **Provinces** (sélection de la région parente + `jihat`)
+  - **Préfectures** (sélection de la province parente)
+  - **massajaids** (sélection en cascade Région -> Province -> Préfecture)
+  - **Images** (`massajid_app_images` : ajout/suppression des entrées `njpg`, respect de `UNIQUE (masjid_id, njpg)`)
+- **Aperçu en direct** dans les formulaires :
+  - Prévisualisation immédiate de l'image GitHub résolue (régions, provinces, préfectures, `01.jpg` du massajaid et photos `njpg.jpg`).
+  - Prévisualisation de la carte / coordonnées extraites depuis `iframe` lors de l'édition d'un massajaid.
+- **Confirmation avant suppression** :
+  - Modale de confirmation explicite avant toute suppression, avec avertissement clair si l'élément possède encore des enregistrements enfants (région avec provinces, province avec préfectures, préfecture avec massajaids, massajaid avec images).
+- **Bouton de déploiement vers GitHub** :
+  - Présent dans `/admin` (uniquement pour l'administrateur connecté), avec modale de confirmation et affichage clair de l'état (en cours / succès / erreur).
+  - Envoie le fichier `massajaid.db` mis à jour vers le dépôt GitHub configuré via l'**API REST GitHub côté serveur** (`PUT /repos/{owner}/{repo}/contents/{path}` en récupérant le `sha` actuel et en envoyant le fichier encodé en base64), en gardant `GITHUB_TOKEN` strictement côté serveur (jamais exposé côté client).
+
+### 7. Livrables attendus
+1. L'arborescence complète du projet.
+2. Le fichier `.env.example` documenté.
+3. Les utilitaires clés (`db.ts`, `auth.ts`, `images.ts`, `geo.ts`, `i18n.ts`, `github-deploy.ts`).
+4. Les API Route Handlers REST (lecture publique + mutations admin protégées + endpoint `/api/admin/deploy`).
+5. Les composants UI (navbar, recherche, cartes drill-down, fil d'Ariane, carte Leaflet avec fallback iframe, modale lightbox `Previous`/`Next`, sélecteur FR/AR RTL, formulaires CRUD admin avec aperçus, modale de confirmation de suppression et bouton de déploiement GitHub).
+6. Un `README.md` concis pour lancer en local, brancher `massajaid.db`, configurer le token GitHub et déployer.
+
+Ne génère aucun mock : appuie-toi strictement sur le schéma et les exemples réels fournis. Commence par proposer l'arborescence et les fichiers de configuration de base.
